@@ -11,15 +11,19 @@ import com.jad.view.textwindow.TextWindowSettings;
 import java.awt.event.KeyEvent;
 import java.util.AbstractMap.SimpleEntry;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 
 public class View implements IView {
     static final int ZOOM_HEIGHT = 1;
     static final int ZOOM_WIDTH = 2;
+    static final float FONT_SIZE = 12f;
     final IModel model;
+    private final List<SimpleEntry<Order, Integer>> ordersKeys = new ArrayList<>();
+    private final HashMap<Order, Boolean> ordersKeysState = new HashMap<>();
     TextWindow textWindow;
     IController controller;
-    private List<SimpleEntry<Order, Integer>> ordersKeys = new ArrayList<>();
+    private boolean handleInputActive = false;
 
     public View(IModel model) {
         this.model = model;
@@ -38,12 +42,13 @@ public class View implements IView {
             }
         }
         TextWindowSettings settings = new TextWindowSettings();
-        settings.setScreenHeight(model.getHeight() * View.ZOOM_HEIGHT);
-        settings.setScreenWidth(model.getWidth() * View.ZOOM_WIDTH);
-        settings.setFontSize(12f);
+        settings.setScreenHeight(this.model.getHeight() * View.ZOOM_HEIGHT);
+        settings.setScreenWidth(this.model.getWidth() * View.ZOOM_WIDTH);
+        settings.setFontSize(View.FONT_SIZE);
 
-        for (SimpleEntry<Order, Integer> orderKey : ordersKeys) {
+        for (SimpleEntry<Order, Integer> orderKey : this.ordersKeys) {
             settings.addKeyboardListener(orderKey.getValue(), orderKey.getKey().tag());
+            this.ordersKeysState.put(orderKey.getKey(), false);
         }
         this.textWindow = new TextWindow(settings);
     }
@@ -64,30 +69,35 @@ public class View implements IView {
 
     @Override
     public void handleInput() {
-        for (SimpleEntry<Order, Integer> orderKey : ordersKeys) {
-            if (this.textWindow.isOn(orderKey.getKey().tag())) this.controller.handleOrder(orderKey.getKey());
-        }
+        this.handleInputActive = true;
+        new Thread(() -> {
+            while (this.handleInputActive) {
+                this.handleInputOneTime();
+            }
+        }).start();
     }
 
-    @Override
-    public void temp() {
-
-//        settings.addKeyboardListener(KeyEvent.VK_M, "mouseCoordinateDisplay");
-//        settings.addKeyboardListener(KeyEvent.VK_F, "changeForegroundColor");
-//        settings.addKeyboardListener(KeyEvent.VK_B, "changeBackgroundColor");
-
-
-        while (textWindow.isOff("exit")) {
-            StringBuilder message = new StringBuilder("Press ESC to exit.\n");
-
-            textWindow.display(message.toString());
+    private void handleInputOneTime() {
+        for (SimpleEntry<Order, Integer> orderKey : this.ordersKeys) {
+            if (this.textWindow.isOn(orderKey.getKey().tag())) {
+                if (!this.ordersKeysState.get(orderKey.getKey())) {
+                    this.ordersKeysState.put(orderKey.getKey(), true);
+                    this.controller.handleOrder(orderKey.getKey());
+                }
+            } else {
+                this.ordersKeysState.put(orderKey.getKey(), false);
+            }
         }
-        textWindow.close();
     }
 
     @Override
     public void close() {
         this.textWindow.close();
+    }
+
+    @Override
+    public void stopHandleInput() {
+        this.handleInputActive = false;
     }
 
     private Character[][] buildScreen() {

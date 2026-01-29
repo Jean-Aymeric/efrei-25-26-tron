@@ -12,12 +12,6 @@ public class Model implements IModel {
     }
 
     @Override
-    public Tile getTileAt(final Point position) {
-        return this.grid.getTileAt(position);
-    }
-
-
-    @Override
     public int getHeight() {
         return this.grid.getHeight();
     }
@@ -32,9 +26,8 @@ public class Model implements IModel {
         return this.getTileAt(new Point(x, y));
     }
 
-    @Override
-    public Sprite getSpriteAt(final int column, final int row) {
-        return this.getTileAt(column, row).getSprite();
+    private Tile getTileAt(final Point position) {
+        return this.grid.getTileAt(position);
     }
 
     @Override

@@ -10,7 +10,7 @@ public interface IView {
 
     void handleInput();
 
-    void temp();
-
     void close();
+
+    void stopHandleInput();
 }

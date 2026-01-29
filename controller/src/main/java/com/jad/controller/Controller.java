@@ -30,12 +30,21 @@ public class Controller implements IController {
     @Override
     public void proceed() {
         this.running = true;
-        while (running) {
+
+        this.view.handleInput();
+        while (this.running) {
+            this.view.display();
             this.model.moveAll();
             this.model.setWallAt(this.model.getLightCyclePosition());
-            this.view.display();
-            this.view.handleInput();
+            try {
+                Thread.sleep(30);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                this.running = false;
+            }
+
         }
+        this.view.stopHandleInput();
         this.view.close();
     }
 
